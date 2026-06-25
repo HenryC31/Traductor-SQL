@@ -1,26 +1,5 @@
-# constructor_esquema_ddl.py
-# Construye un esquema simple (tabla -> lista de columnas) a partir de árboles DDL
-
 def construir_esquema(arboles_ddl):
-    """
-    arboles_ddl: lista de dicts (salida de ParserDDL por sentencia)
-                cada dict esperado tipo:
-                {
-                  "tipo": "CREATE_TABLE",
-                  "tabla": "ALUMNOS",
-                  "columnas": [
-                      {"nombre": "A#", ...},
-                      {"nombre": "ANOMBRE", ...},
-                  ],
-                  ...
-                }
-
-    Regresa:
-      esquema = {
-        "ALUMNOS": ["A#", "ANOMBRE", ...],
-        ...
-      }
-    """
+    # Construye un esquema a partir de los árboles DDL generados por el analizador sintáctico.
     esquema = {}
 
     if not arboles_ddl:

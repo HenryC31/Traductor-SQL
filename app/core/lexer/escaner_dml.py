@@ -1,5 +1,3 @@
-# escaner_dml.py
-
 from .token import Token
 from .tipos_token import (
     PALABRAS_RESERVADAS,
@@ -26,6 +24,7 @@ def escanear(texto_sql):
     indice = 0
     longitud = len(texto_sql)
 
+    # Bucle principal para recorrer el texto SQL
     while indice < longitud:
         caracter = texto_sql[indice]
 
@@ -42,7 +41,7 @@ def escanear(texto_sql):
 
         # Operadores relacionales (<=, >=, <>, =, <, >)
         siguiente = texto_sql[indice + 1] if indice + 1 < longitud else ""
-
+        # Verificamos si es un operador de dos caracteres
         dos = caracter + siguiente
         if dos in OPERADORES_RELACIONALES:
             tokens.append(
@@ -58,6 +57,7 @@ def escanear(texto_sql):
             indice += 2
             continue
 
+        # Si no es un operador de dos caracteres, revisamos si es uno de un solo carácter    
         if caracter in OPERADORES_RELACIONALES:
             tokens.append(
                 Token(
@@ -81,7 +81,6 @@ def escanear(texto_sql):
 
             while indice < longitud and texto_sql[indice] != "'":
                 if texto_sql[indice] == "\n":
-                    # Permitimos salto de línea dentro de comillas? Aquí: NO. Lo marcamos.
                     errores_lexicos.append({
                         "linea": linea_inicio,
                         "lexema": valor,
@@ -98,11 +97,10 @@ def escanear(texto_sql):
                     "lexema": "'" + valor,
                     "descripcion": "Comilla simple sin cerrar."
                 })
-                break  # ya no hay más que leer
+                break
 
             # Consumimos la comilla de cierre
             indice += 1
-
             tokens.append(
                 Token(
                     contador_tokens,
@@ -156,7 +154,7 @@ def escanear(texto_sql):
         # Palabras reservadas o identificadores
         if caracter.isalpha():
             palabra = ""
-
+            
             while indice < longitud and (texto_sql[indice].isalnum() or texto_sql[indice] in "_#"):
                 palabra += texto_sql[indice]
                 indice += 1
@@ -190,7 +188,7 @@ def escanear(texto_sql):
             contador_tokens += 1
             continue
 
-        # Carácter inválido (aquí sí lo reportamos)
+        # Carácter inválido
         errores_lexicos.append({
             "linea": linea_actual,
             "lexema": caracter,

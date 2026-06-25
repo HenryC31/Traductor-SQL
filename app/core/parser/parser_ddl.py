@@ -88,20 +88,13 @@ class ParserDDL:
         self._registrar_error("Se esperaba un número.", esperado="NUMERO")
         return None
 
-    # -------------------------
-    # Entrada principal
-    # -------------------------
     def parsear(self):
-        """
-        Regresa: (arbol, errores_sintacticos)
-        """
         if self._fin():
             self._registrar_error("Entrada vacía.")
             return None, self.errores_sintacticos
 
         arbol = None
 
-        # Identificamos qué tipo de sentencia es
         if self._lexema_actual_mayus() == "CREATE":
             arbol = self._parsear_create_table()
         elif self._lexema_actual_mayus() == "DROP":
@@ -153,7 +146,6 @@ class ParserDDL:
                     columnas.append(col)
             if self._lexema_actual_mayus() != ")":
                 if not self._aceptar_lexema(","):
-                    # ¡Falta la coma! Usamos tu propio sistema de errores para reportarlo sin que el programa truene.
                     self._registrar_error(
                         "Se esperaba ',' para separar las definiciones en la tabla.", 
                         esperado=","
@@ -180,7 +172,7 @@ class ParserDDL:
             self._registrar_error("Se esperaba tipo de dato (CHAR o NUMERIC).", esperado="CHAR|NUMERIC")
             return None
 
-        self._avanzar()  # consume CHAR o NUMERIC
+        self._avanzar() 
 
         self._esperar_lexema("(")
         tam = self._consumir_numero()
@@ -199,14 +191,9 @@ class ParserDDL:
         }
 
     def _parsear_constraint(self):
-        """
-        Parsea (o al menos consume) una restricción tipo PRIMARY KEY o FOREIGN KEY.
-        Usa un contador de paréntesis para no detenerse prematuramente si hay 
-        paréntesis internos como en PRIMARY KEY (D#).
-        """
         inicio = self.indice
         lexemas = []
-        nivel_parentesis = 0  # <--- Agregamos un contador
+        nivel_parentesis = 0 
 
         while self.indice < len(self.tokens):
             lex = str(self.tokens[self.indice].lexema)
@@ -216,17 +203,14 @@ class ParserDDL:
                 nivel_parentesis += 1
             # Lo bajamos si cerramos
             elif lex == ")":
-                # Si el nivel es 0, significa que este es el paréntesis 
-                # que cierra toda la tabla. ¡Aquí sí nos detenemos!
+                # Si el nivel es 0, significa que cierra la constraint
                 if nivel_parentesis == 0:
                     break
                 nivel_parentesis -= 1
 
-            # Nos detenemos en la coma SOLO si no estamos dentro de unos paréntesis
             if lex == "," and nivel_parentesis == 0:
                 break
-                
-            # Nos detenemos en el punto y coma por seguridad
+        
             if lex == ";":
                 break
 

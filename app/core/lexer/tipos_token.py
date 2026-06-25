@@ -1,11 +1,4 @@
-# tipos_token.py
-# Definición de tipos y códigos de tokens
-# Proyecto: Traductor SQL
-# Análisis Léxico
-
-# =========================
 # TIPOS GENERALES DE TOKEN
-# =========================
 
 TIPO_RESERVADA = 1
 TIPO_IDENTIFICADOR = 4
@@ -13,11 +6,7 @@ TIPO_DELIMITADOR = 5
 TIPO_CONSTANTE = 6
 TIPO_RELACIONAL = 8
 
-
-# =========================
 # PALABRAS RESERVADAS (DML / DDL)
-# lexema : código
-# =========================
 
 PALABRAS_RESERVADAS = {
     "SELECT": 10,
@@ -46,11 +35,7 @@ PALABRAS_RESERVADAS = {
     "DELETE": 32
 }
 
-
-# =========================
 # DELIMITADORES
-# =========================
-
 
 DELIMITADORES = {
     ",": 50,
@@ -62,9 +47,8 @@ DELIMITADORES = {
     "*": 56  
 }
 
-# =========================
+
 # OPERADORES RELACIONALES
-# =========================
 
 OPERADORES_RELACIONALES = {
     "=": 83,
@@ -75,17 +59,12 @@ OPERADORES_RELACIONALES = {
     "<>": 88
 }
 
-
-# =========================
 # CONSTANTES
-# =========================
-# 61 → numérica
-# 62 → alfanumérica (texto)
+
 CODIGO_CONSTANTE_NUMERICA = 61
 CODIGO_CONSTANTE_ALFANUMERICA = 62
 
 
-# =========================
 # IDENTIFICADORES
-# =========================
+
 CODIGO_IDENTIFICADOR = 401

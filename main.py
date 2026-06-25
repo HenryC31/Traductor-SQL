@@ -1,84 +1,127 @@
 from app.core.diagnostico.orquestador_general import ejecutar_sql_completo
-from app.core.lexer.escaner_dml import escanear
-from app.core.parser.parser_ddl import ParserDDL
 
-def imprimir_reporte(reporte):
-    print("\n================= REPORTE =================")
-
-    # 1) Léxico
-    print("\n--- ERRORES LEXICOS ---")
-    if reporte["errores_lexicos"]:
-        for e in reporte["errores_lexicos"]:
-            print(e)
-    else:
-        print("[]")
-
-    # Si hubo errores léxicos, no seguimos (así lo definimos en el orquestador)
-    if reporte["errores_lexicos"]:
-        return
-
-    # 2) DDL
-    print("\n--- DDL ---")
-    if not reporte["ddl"]:
-        print("No se detectaron sentencias DDL.")
-    else:
-        for i, r in enumerate(reporte["ddl"], start=1):
-            print(f"\nDDL Sentencia {i}")
-            print("Arbol:", r.get("arbol"))
-            print("Errores sintacticos:", r.get("errores_sintacticos", []))
-
-    # 3) Esquema
-    print("\n--- ESQUEMA CONSTRUIDO ---")
-    print(reporte.get("esquema", {}))
-
-    # 4) DML
-    print("\n--- DML ---")
-    if not reporte["dml"]:
-        print("No se detectaron sentencias DML.")
-    else:
-        for i, r in enumerate(reporte["dml"], start=1):
-            print(f"\nDML Sentencia {i}")
-            print("Arbol:", r.get("arbol"))
-            print("Errores sintacticos:", r.get("errores_sintacticos", []))
-            print("Errores semanticos:", r.get("errores_semanticos", []))
-
-    # 5) Desconocidas
-    if "sentencias_desconocidas" in reporte:
-        print("\n--- SENTENCIAS DESCONOCIDAS ---")
-        for s in reporte["sentencias_desconocidas"]:
-            print(s)
-
-    print("\n==========================================\n")
-
-
-if __name__ == "__main__":
-    # Nuestro SQL de prueba con la coma faltante a propósito
-    sql_prueba = """
+def main():
+    # Sentencia SQL de prueba
+    texto_sql = """
     CREATE TABLE DEPARTAMENTOS(
     D# CHAR(2) NOT NULL,
-    DNOMBRE CHAR(6) NOT NULL.
-    CONSTRAINT PK_DEPARTAMENTOS PRIMARY KEY (D#));
+    DNOMBRE CHAR(6) NOT NULL
+    CONSTRAINT PK_DEPARTAMENTOS PRIMARY KEY (D#)
+    );
+    CREATE TABLE CARRERAS(
+    C# CHAR(2) NOT NULL,
+    CNOMBRE CHAR(3) NOT NULL,
+    VIGENCIA CHAR(4) NOT NULL,
+    SEMESTRES NUMERIC(2) NOT NULL,
+    D# CHAR(2) NOT NULL,
+    CONSTRAINT PK_CARRERAS PRIMARY KEY (C#),
+    CONSTRAINT FK_CARRERAS FOREIGN KEY (D#) REFERENCES DEPARTAMENTOS(D#)
+    );
+    CREATE TABLE ALUMNOS(
+    A# CHAR(2) NOT NULL,
+    ANOMBRE CHAR(20) NOT NULL,
+    GENERACION CHAR(4) NOT NULL,
+    SEXO CHAR(1) NOT NULL,
+    C# CHAR(2) NOT NULL,
+    CONSTRAINT PK_ALUMNOS PRIMARY KEY(A#),
+    CONSTRAINT FK_ALUMNOS FOREIGN KEY(C#)REFERENCES CARRERAS(C#)
+    );
+    CREATE TABLE MATERIAS(
+    M# CHAR(2) NOT NULL,
+    MNOMBRE CHAR(6) NOT NULL,
+    CREDITOS NUMERIC(2) NOT NULL,
+    C# CHAR(2) NOT NULL,
+    CONSTRAINT PK_MATERIAS PRIMARY KEY (M#),
+    CONSTRAINT FK_MATERIAS FOREIGN KEY (C#) REFERENCES CARRERAS(C#)
+    );
+    CREATE TABLE PROFESORES(
+    P# CHAR(2) NOT NULL,
+    PNOMBRE CHAR(20) NOT NULL,
+    EDAD NUMERIC(2) NOT NULL,
+    SEXO CHAR(1)NOT NULL,
+    ESP CHAR(4) NOT NULL,
+    GRADO CHAR(3) NOT NULL,
+    D# CHAR(2) NOT NULL,
+    CONSTRAINT PK_PROFESORES PRIMARY KEY (P#),
+    CONSTRAINT FK_PROFESORES FOREIGN KEY (D#) REFERENCES DEPARTAMENTOS(D#)
+    );
+    CREATE TABLE INSCRITOS(
+    R# CHAR(3) NOT NULL,
+    A# CHAR(2) NOT NULL,
+    M# CHAR(2) NOT NULL,
+    P# CHAR(2) NOT NULL,
+
+    TURNO CHAR(1) NOT NULL,
+    SEMESTRE CHAR(6) NOT NULL,
+    CALIFICACION NUMERIC(3) NOT NULL,
+    CONSTRAINT PK_INSCRITOS PRIMARY KEY (R#),
+    CONSTRAINT FK_INSCRITOS_01 FOREIGN KEY (A#) REFERENCES ALUMNOS(A#),
+    CONSTRAINT FK_INSCRITOS_02 FOREIGN KEY (M#) REFERENCES MATERIAS(M#),
+    CONSTRAINT FK_INSCRITOS_03 FOREIGN KEY (P#) REFERENCES PROFESORES(P#)
+    );
     """
-    
-    # 1. Capa Léxica
-    tokens, identificadores, constantes, errores_lexicos = escanear(sql_prueba)
-    
-    if errores_lexicos:
-        print("=== ERRORES LÉXICOS ===")
-        for e in errores_lexicos:
-            print(e)
+
+    # Orquestador General: Ejecuta el análisis léxico, sintáctico y semántico
+    resultado = ejecutar_sql_completo(texto_sql)
+
+    # Imprimimos el Reporte Léxico 
+    print("\n--- REPORTE LÉXICO (ESCÁNER) ---")
+    errores_lex = resultado.get("errores_lexicos", [])
+    if errores_lex:
+        print("Errores Léxicos:")
+        for err in errores_lex:
+            print(f"   Línea {err['linea']} | Símbolo desconocido: '{err['lexema']}' -> {err['descripcion']}")
     else:
-        print("Léxico OK. Pasando al Parser...\n")
-        
-        # 2. Capa Sintáctica (Parser)
-        # Le entregamos al parser la lista limpia de tokens
-        parser = ParserDDL(tokens)
-        arbol, errores_sintacticos = parser.parsear()
-        
-        if errores_sintacticos:
-            print("=== ERRORES SINTÁCTICOS ENCONTRADOS ===")
-            for e in errores_sintacticos:
-                print(f"Línea {e['linea']}: {e['descripcion']} (Encontrado: '{e['encontrado']}')")
-        else:
-            print("¡Sintaxis perfecta!")
-            print("Árbol generado:", arbol)
+        print("Análisis Limpio")
+
+    print(f"\n   -> Identificadores encontrados: {list(resultado.get('identificadores', {}).keys())}")
+    print(f"   -> Constantes encontradas: {list(resultado.get('constantes', {}).keys())}")
+
+    # Si hay errores léxicos, el orquestador se detiene
+    if errores_lex:
+        return
+
+    # Imprimimos el Reporte Sintáctico y Semántico
+    print("\n--- REPORTE SINTÁCTICO Y SEMÁNTICO ---")
+    
+    # Revisamos las oraciones DDL (Los CREATE o DROP)
+    errores_sintacticos_ddl = []
+    for ddl in resultado.get("ddl", []):
+        if ddl.get("errores_sintacticos"):
+            errores_sintacticos_ddl.extend(ddl["errores_sintacticos"])
+
+    # Revisamos las oraciones DML (Los SELECT o INSERT)
+    errores_sintacticos_dml = []
+    errores_semanticos_dml = []
+    for dml in resultado.get("dml", []):
+        if dml.get("errores_sintacticos"):
+            errores_sintacticos_dml.extend(dml["errores_sintacticos"])
+        if dml.get("errores_semanticos"):
+            errores_semanticos_dml.extend(dml["errores_semanticos"])
+
+    # Mostramos los errores si es que hubo
+    if errores_sintacticos_ddl or errores_sintacticos_dml:
+        print("Errores Sintácticos:")
+        for err in errores_sintacticos_ddl + errores_sintacticos_dml:
+            print(f"   Línea {err['linea']} | Esperaba: {err['esperado']} | Encontró: '{err['encontrado']}'")
+    else:
+        print("Análisis Sintáctico Limpio")
+
+    if errores_semanticos_dml:
+        print("\nErrores Semánticos:")
+        for err in errores_semanticos_dml:
+            print(f"   Tipo: {err['tipo']} | Detalles: {err['descripcion']}")
+    elif not errores_sintacticos_dml and not errores_sintacticos_ddl:
+        print("Análisis Semántico Limpio")
+
+    # Mostramos el esquema registrado en memoria
+    print("\n--- ESQUEMA REGISTRADO EN MEMORIA ---")
+    esquema = resultado.get("esquema", {})
+    if esquema:
+        for tabla, columnas in esquema.items():
+            print(f"   Tabla: {tabla} -> Columnas: {columnas}")
+    else:
+        print("No se registró ninguna tabla válida.")
+
+if __name__ == "__main__":
+    main()

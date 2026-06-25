@@ -1,6 +1,3 @@
-# parser_dml.py
-# Analizador Sintáctico DML: SELECT e INSERT
-
 from app.core.lexer.tipos_token import (
     TIPO_IDENTIFICADOR,
     TIPO_CONSTANTE,
@@ -15,9 +12,6 @@ class ParserDML:
         self.indice = 0
         self.errores_sintacticos = []
 
-    # -------------------------
-    # Utilidades
-    # -------------------------
     def _fin(self):
         return self.indice >= len(self.tokens)
 
@@ -96,9 +90,6 @@ class ParserDML:
         self._registrar_error("Se esperaba un operador relacional (=, <, >, <=, >=, <>).", esperado="OP_REL")
         return None
 
-    # -------------------------
-    # Entrada
-    # -------------------------
     def parsear(self):
         if self._fin():
             self._registrar_error("Entrada vacía.")
@@ -115,10 +106,7 @@ class ParserDML:
         self._registrar_error("Sentencia DML no reconocida. Se esperaba SELECT o INSERT.", esperado="SELECT|INSERT")
         return None, self.errores_sintacticos
 
-    # -------------------------
-    # SELECT
-    # SELECT <* | col(,col)*> FROM <tabla> [WHERE col op (const|col)] ;
-    # -------------------------
+    
     def _parsear_select(self):
         self._esperar_lexema("SELECT")
 
@@ -144,7 +132,6 @@ class ParserDML:
             col_izq = self._consumir_identificador("columna en WHERE")
             op = self._consumir_operador_relacional()
 
-            # derecha puede ser constante o identificador
             t = self._actual()
             if t is None:
                 self._registrar_error("Se esperaba constante o identificador en WHERE.", esperado="CONSTANTE|IDENTIFICADOR")
@@ -173,10 +160,6 @@ class ParserDML:
             "where": where
         }
 
-    # -------------------------
-    # INSERT
-    # INSERT INTO <tabla> (col(,col)*) VALUES (val(,val)*) ;
-    # -------------------------
     def _parsear_insert(self):
         self._esperar_lexema("INSERT")
         self._esperar_lexema("INTO")
@@ -215,9 +198,7 @@ class ParserDML:
         if not self._aceptar_lexema(";"):
             self._registrar_error("Falta ';' al final de INSERT.", esperado=";")
 
-        # Validación sintáctica útil (todavía NO semántica):
         if len(columnas) != len(valores):
-            # Esto es discutible si es sintáctico o semántico, pero para tu profe suele contar como validación estructural.
             self._registrar_error("Cantidad de columnas y valores no coincide.", esperado=f"{len(columnas)} valores")
 
         return {

@@ -1,5 +1,3 @@
-# orquestador_general.py
-# Orquestador general: lexer -> separar -> DDL/DML -> esquema -> semántico DML
 
 from app.core.lexer.escaner_dml import escanear
 from app.core.diagnostico.orquestador_ddl import separar_por_sentencias, parsear_sentencias_ddl
@@ -9,7 +7,7 @@ from app.core.semantico.semantico_dml import validar_dml
 
 
 def _tipo_sentencia(tokens_sentencia):
-    """Clasifica por la primera palabra."""
+    #Classifica la sentencia como DDL, DML o DESCONOCIDA según el primer token
     if not tokens_sentencia:
         return "DESCONOCIDA"
 
@@ -24,11 +22,7 @@ def _tipo_sentencia(tokens_sentencia):
 
 
 def ejecutar_sql_completo(texto_sql):
-    """
-    Recibe un texto con múltiples sentencias SQL.
-    Regresa un dict con todo el reporte del análisis.
-    """
-
+    # Ejecuta el proceso completo de análisis de SQL: léxico, sintáctico y semántico.
     tokens, tabla_ids, tabla_const, errores_lex = escanear(texto_sql)
 
     resultado = {
@@ -41,7 +35,7 @@ def ejecutar_sql_completo(texto_sql):
         "esquema": {},
     }
 
-    # Si hay errores léxicos, detenemos para evitar cascadas
+    # Si hay errores léxicos, detenemos el proceso y regresamos el resultado parcial
     if errores_lex:
         return resultado
 
@@ -62,12 +56,9 @@ def ejecutar_sql_completo(texto_sql):
         else:
             sentencias_desconocidas.append(s)
 
-    # Parsear DDL (convertimos lista de sentencias a lista plana de tokens por sentencia)
-    # parsear_sentencias_ddl espera tokens "plano", pero nosotros tenemos sentencias ya separadas.
-    # Entonces parseamos manualmente por sentencia para no pelear con interfaces.
     for s in tokens_ddl:
-        r = parsear_sentencias_ddl(s)  # <- ojo: aquí s es tokens de 1 sentencia
-        # parsear_sentencias_ddl devuelve lista; tomamos el primero
+        r = parsear_sentencias_ddl(s) 
+        # parsear_sentencias_ddl devuelve una lista
         if r:
             resultado["ddl"].append(r[0])
 
@@ -78,7 +69,7 @@ def ejecutar_sql_completo(texto_sql):
 
     # Parsear DML + Semántico DML
     for s in tokens_dml:
-        r = parsear_sentencias_dml(s)  # <- devuelve lista; tomamos el primero
+        r = parsear_sentencias_dml(s)
         if not r:
             continue
         r0 = r[0]
@@ -96,7 +87,7 @@ def ejecutar_sql_completo(texto_sql):
             "errores_semanticos": errores_sem
         })
 
-    # Reportar desconocidas (si quieres)
+    # Reportar sentencias desconocidas
     if sentencias_desconocidas:
         resultado["sentencias_desconocidas"] = [
             [t.lexema for t in s] for s in sentencias_desconocidas
